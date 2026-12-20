@@ -1,0 +1,6 @@
+{
+  "name": "InternLedger",
+  "description": "Log internship postings with deadlines, stipends, and required skills to check eligibility and track application status.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
