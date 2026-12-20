@@ -1,0 +1,247 @@
+{
+  "entities": {
+    "EligibilityProfile": {
+      "title": "EligibilityProfile",
+      "description": "Private academic, work authorization, and skills profile used to evaluate internship eligibility for a single user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this profile.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Student display name.",
+          "maxLength": 120
+        },
+        "university": {
+          "type": "string",
+          "description": "Institution or university name.",
+          "maxLength": 160
+        },
+        "degree": {
+          "type": "string",
+          "description": "Degree program or major.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "graduationYear": {
+          "type": "integer",
+          "description": "Expected graduation year (2024-2035)."
+        },
+        "gpa": {
+          "type": "number",
+          "description": "Current cumulative GPA on the chosen gpaScale."
+        },
+        "gpaScale": {
+          "type": "integer",
+          "enum": [4, 5, 10],
+          "description": "Maximum value of the GPA scale."
+        },
+        "workAuthorization": {
+          "type": "string",
+          "enum": ["citizen_pr", "student_visa_cpt", "requires_sponsorship"],
+          "description": "User work authorization category."
+        },
+        "preferredWorkModes": {
+          "type": "array",
+          "description": "Up to 3 preferred work modes (remote, hybrid, onsite)."
+        },
+        "skills": {
+          "type": "array",
+          "description": "Up to 60 technical or domain skills owned by the user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile document was last modified."
+        }
+      },
+      "required": [
+        "ownerId",
+        "fullName",
+        "university",
+        "degree",
+        "graduationYear",
+        "gpa",
+        "gpaScale",
+        "workAuthorization",
+        "preferredWorkModes",
+        "skills",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InternshipPosting": {
+      "title": "InternshipPosting",
+      "description": "A single internship posting tracked by the authenticated user with deadline, stipend, skills, eligibility criteria, and status.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this posting.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "company": {
+          "type": "string",
+          "description": "Employer company name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "description": "Internship role title.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "location": {
+          "type": "string",
+          "description": "City/country or Remote label.",
+          "maxLength": 120
+        },
+        "workMode": {
+          "type": "string",
+          "enum": ["remote", "hybrid", "onsite"],
+          "description": "Work arrangement."
+        },
+        "season": {
+          "type": "string",
+          "description": "Term or hiring cycle (e.g., Summer 2027).",
+          "maxLength": 60
+        },
+        "deadline": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10,
+          "description": "Application deadline in YYYY-MM-DD local date format."
+        },
+        "stipendAmount": {
+          "type": "number",
+          "description": "Numeric stipend amount (0 for unpaid)."
+        },
+        "stipendCurrency": {
+          "type": "string",
+          "enum": ["USD", "EUR", "GBP", "INR", "CAD"],
+          "description": "ISO currency code."
+        },
+        "stipendPeriod": {
+          "type": "string",
+          "enum": ["month", "hour", "week", "total"],
+          "description": "Stipend pay cadence."
+        },
+        "durationWeeks": {
+          "type": "integer",
+          "description": "Internship length in weeks (1-52)."
+        },
+        "requiredSkills": {
+          "type": "array",
+          "description": "Up to 30 required skill strings."
+        },
+        "minGpa": {
+          "type": "number",
+          "description": "Minimum required GPA on a 4.0 scale, or null when unspecified."
+        },
+        "eligibleGradYears": {
+          "type": "array",
+          "description": "Up to 15 eligible graduation years (empty means open to all)."
+        },
+        "eligibleDegrees": {
+          "type": "array",
+          "description": "Up to 15 eligible degree tracks (empty means open to all)."
+        },
+        "offersSponsorship": {
+          "type": "boolean",
+          "description": "Whether employer offers visa sponsorship."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["saved", "applied", "assessment", "interview", "offer", "rejected", "withdrawn"],
+          "description": "Current application pipeline stage."
+        },
+        "postingUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https?://.+)$",
+          "description": "Optional external http/https application link."
+        },
+        "recruiterContact": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Optional recruiter name or contact info."
+        },
+        "appliedDate": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10,
+          "description": "Date submitted (YYYY-MM-DD), or null if unapplied."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 3000,
+          "description": "Personal application and interview notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when posting was logged."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when posting was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "company",
+        "role",
+        "location",
+        "workMode",
+        "season",
+        "deadline",
+        "stipendAmount",
+        "stipendCurrency",
+        "stipendPeriod",
+        "durationWeeks",
+        "requiredSkills",
+        "minGpa",
+        "eligibleGradYears",
+        "eligibleDegrees",
+        "offersSponsorship",
+        "status",
+        "postingUrl",
+        "recruiterContact",
+        "appliedDate",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profiles/{profileId}": {
+      "schema": {
+        "$ref": "#/entities/EligibilityProfile"
+      },
+      "description": "Private user eligibility profile document (stored at profileId = 'eligibility')."
+    },
+    "/users/{userId}/postings/{postingId}": {
+      "schema": {
+        "$ref": "#/entities/InternshipPosting"
+      },
+      "description": "Private internship postings logged by the user."
+    }
+  }
+}

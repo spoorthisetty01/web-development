@@ -37,6 +37,7 @@ interface PostingsTableProps {
   onStatusChange: (id: string, status: ApplicationStatus) => void;
   onResetFilters: () => void;
   onOpenNewPosting: () => void;
+  onLoadSampleData?: () => void;
 }
 
 function VerdictIndicator({ result }: { result: EligibilityResult }) {
@@ -75,6 +76,7 @@ export function PostingsTable({
   onStatusChange,
   onResetFilters,
   onOpenNewPosting,
+  onLoadSampleData,
 }: PostingsTableProps) {
   const renderSortIcon = (field: SortField) => {
     if (sortField !== field) return null;
@@ -92,14 +94,25 @@ export function PostingsTable({
         <p className="mt-1.5 text-sm text-ink-secondary max-w-md mx-auto">
           Add a posting with its deadline, stipend, and required skills to automatically check your eligibility and track each application step.
         </p>
-        <button
-          type="button"
-          onClick={onOpenNewPosting}
-          className="mt-5 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-accent hover:bg-accent-hover rounded-md transition-colors whitespace-nowrap shrink-0"
-        >
-          <Plus className="w-4 h-4" aria-hidden="true" />
-          Log first posting
-        </button>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={onOpenNewPosting}
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-accent hover:bg-accent-hover rounded-md transition-colors whitespace-nowrap shrink-0"
+          >
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            Log first posting
+          </button>
+          {onLoadSampleData && (
+            <button
+              type="button"
+              onClick={onLoadSampleData}
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-ink bg-surface border border-line hover:bg-surface-muted rounded-md transition-colors whitespace-nowrap shrink-0"
+            >
+              Load sample postings (9)
+            </button>
+          )}
+        </div>
       </div>
     );
   }

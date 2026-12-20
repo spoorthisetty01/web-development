@@ -13,9 +13,18 @@ export class ErrorBoundary extends Component<Props, State> {
   state: State = { hasError: false, message: '' };
 
   static getDerivedStateFromError(error: Error): State {
+    let message = error.message || 'An unexpected error occurred while rendering this view.';
+    try {
+      const parsed = JSON.parse(message) as { error?: string; operationType?: string; path?: string };
+      if (parsed && typeof parsed.error === 'string' && parsed.operationType) {
+        message = `Database ${parsed.operationType} error${parsed.path ? ` (${parsed.path})` : ''}: ${parsed.error}`;
+      }
+    } catch {
+      // Non-JSON error message; keep as-is
+    }
     return {
       hasError: true,
-      message: error.message || 'An unexpected error occurred while rendering this view.',
+      message,
     };
   }
 

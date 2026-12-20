@@ -1,0 +1,199 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidDateString(value) {
+      return value is string && value.size() == 10 && value.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidOptionalUrl(value) {
+      return value is string && value.size() <= 500 && (value == '' || value.matches('^https?://.+'));
+    }
+
+    function isValidStringList(list, maxItems) {
+      return list is list
+        && list.size() <= maxItems
+        && (list.size() == 0 || (list[0] is string && list[0].size() >= 1 && list[0].size() <= 60));
+    }
+
+    function isValidIntList(list, maxItems) {
+      return list is list
+        && list.size() <= maxItems
+        && (list.size() == 0 || (list[0] is int && list[0] >= 2020 && list[0] <= 2040));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'fullName', 'university', 'degree', 'graduationYear',
+          'gpa', 'gpaScale', 'workAuthorization', 'preferredWorkModes',
+          'skills', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'fullName', 'university', 'degree', 'graduationYear',
+          'gpa', 'gpaScale', 'workAuthorization', 'preferredWorkModes',
+          'skills', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.fullName is string && data.fullName.size() <= 120
+        && data.university is string && data.university.size() <= 160
+        && data.degree is string && data.degree.size() >= 1 && data.degree.size() <= 120
+        && data.graduationYear is int && data.graduationYear >= 2024 && data.graduationYear <= 2035
+        && data.gpaScale is int && data.gpaScale in [4, 5, 10]
+        && (data.gpa is int || data.gpa is float) && data.gpa >= 0 && data.gpa <= data.gpaScale
+        && data.workAuthorization is string && data.workAuthorization in ['citizen_pr', 'student_visa_cpt', 'requires_sponsorship']
+        && data.preferredWorkModes is list && data.preferredWorkModes.size() <= 3
+        && data.preferredWorkModes.hasOnly(['remote', 'hybrid', 'onsite'])
+        && isValidStringList(data.skills, 60)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPosting(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'company', 'role', 'location', 'workMode', 'season',
+          'deadline', 'stipendAmount', 'stipendCurrency', 'stipendPeriod',
+          'durationWeeks', 'requiredSkills', 'minGpa', 'eligibleGradYears',
+          'eligibleDegrees', 'offersSponsorship', 'status', 'postingUrl',
+          'recruiterContact', 'appliedDate', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'company', 'role', 'location', 'workMode', 'season',
+          'deadline', 'stipendAmount', 'stipendCurrency', 'stipendPeriod',
+          'durationWeeks', 'requiredSkills', 'minGpa', 'eligibleGradYears',
+          'eligibleDegrees', 'offersSponsorship', 'status', 'postingUrl',
+          'recruiterContact', 'appliedDate', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.company is string && data.company.size() >= 1 && data.company.size() <= 120
+        && data.role is string && data.role.size() >= 1 && data.role.size() <= 140
+        && data.location is string && data.location.size() <= 120
+        && data.workMode is string && data.workMode in ['remote', 'hybrid', 'onsite']
+        && data.season is string && data.season.size() <= 60
+        && isValidDateString(data.deadline)
+        && (data.stipendAmount is int || data.stipendAmount is float) && data.stipendAmount >= 0 && data.stipendAmount <= 10000000
+        && data.stipendCurrency is string && data.stipendCurrency in ['USD', 'EUR', 'GBP', 'INR', 'CAD']
+        && data.stipendPeriod is string && data.stipendPeriod in ['month', 'hour', 'week', 'total']
+        && data.durationWeeks is int && data.durationWeeks >= 1 && data.durationWeeks <= 52
+        && isValidStringList(data.requiredSkills, 30)
+        && (data.minGpa == null || ((data.minGpa is int || data.minGpa is float) && data.minGpa >= 0 && data.minGpa <= 4))
+        && isValidIntList(data.eligibleGradYears, 15)
+        && isValidStringList(data.eligibleDegrees, 15)
+        && data.offersSponsorship is bool
+        && data.status is string && data.status in ['saved', 'applied', 'assessment', 'interview', 'offer', 'rejected', 'withdrawn']
+        && isValidOptionalUrl(data.postingUrl)
+        && data.recruiterContact is string && data.recruiterContact.size() <= 160
+        && (data.appliedDate == null || isValidDateString(data.appliedDate))
+        && data.notes is string && data.notes.size() <= 3000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: User Eligibility Profile (Private PII & Academic Info) ---
+    match /users/{userId}/profiles/{profileId} {
+      allow get: if isOwner(userId) && isValidId(userId) && profileId == 'eligibility';
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && profileId == 'eligibility'
+        && isValidProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && profileId == 'eligibility'
+        && isValidProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Full profile save
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'university', 'degree', 'graduationYear',
+            'gpa', 'gpaScale', 'workAuthorization', 'preferredWorkModes',
+            'skills', 'updatedAt'
+          ]) ||
+          // Action 2: Quick skills inventory update
+          incoming().diff(existing()).affectedKeys().hasOnly(['skills', 'updatedAt'])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(userId) && profileId == 'eligibility';
+    }
+
+    // --- Collection: User Internship Postings ---
+    match /users/{userId}/postings/{postingId} {
+      allow get: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(postingId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(postingId)
+        && isValidPosting(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(postingId)
+        && isValidPosting(incoming(), userId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Quick application status update
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'appliedDate', 'updatedAt']) ||
+          // Action 2: Notes edit
+          incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt']) ||
+          // Action 3: Full posting edit
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'company', 'role', 'location', 'workMode', 'season',
+            'deadline', 'stipendAmount', 'stipendCurrency', 'stipendPeriod',
+            'durationWeeks', 'requiredSkills', 'minGpa', 'eligibleGradYears',
+            'eligibleDegrees', 'offersSponsorship', 'status', 'postingUrl',
+            'recruiterContact', 'appliedDate', 'notes', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(postingId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

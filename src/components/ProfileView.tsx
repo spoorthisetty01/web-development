@@ -22,6 +22,7 @@ interface ProfileViewProps {
   onImportBackup: (payload: TrackerExportPayload, mode: 'replace' | 'merge') => void;
   onLoadSampleData: () => void;
   onClearAllPostings: () => void;
+  isCloudMode?: boolean;
 }
 
 export function ProfileView({
@@ -33,6 +34,7 @@ export function ProfileView({
   onImportBackup,
   onLoadSampleData,
   onClearAllPostings,
+  isCloudMode = false,
 }: ProfileViewProps) {
   const [draft, setDraft] = useState<EligibilityProfile>(profile);
   const [skillInput, setSkillInput] = useState('');
@@ -361,7 +363,9 @@ export function ProfileView({
 
         <div className="px-5 py-3.5 bg-surface-muted/60 border-t border-line flex items-center justify-between gap-3">
           <span className="text-xs text-ink-muted">
-            Changes are stored locally in this browser.
+            {isCloudMode
+              ? 'Synced to your Google account in Firestore.'
+              : 'Changes are stored locally in this browser.'}
           </span>
           <button
             type="submit"

@@ -6,6 +6,8 @@ import {
   LayoutGrid,
   List,
   ListChecks,
+  LogIn,
+  LogOut,
   Menu,
   Plus,
   Search,
@@ -67,11 +69,19 @@ const TAB_TITLES: Record<ActiveTab, string> = {
 
 function TrackerWorkspace() {
   const {
+    user,
+    authBusy,
+    isCloudMode,
+    cloudLoading,
+    localPostingsCount,
     postings,
     profile,
     storageError,
     notice,
     dismissNotice,
+    signInWithGoogle,
+    signOutUser,
+    syncLocalToCloud,
     addPosting,
     updatePosting,
     updateStatus,
@@ -377,6 +387,36 @@ function TrackerWorkspace() {
           <Download className="w-3.5 h-3.5" aria-hidden="true" />
           Export CSV
         </button>
+
+        {isCloudMode && user ? (
+          <div className="pt-2 border-t border-line flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-ink truncate">
+                {user.displayName || user.email}
+              </p>
+              <p className="text-[10px] text-emerald-700">Synced with cloud</p>
+            </div>
+            <button
+              type="button"
+              disabled={authBusy}
+              onClick={() => void signOutUser()}
+              aria-label="Sign out"
+              className="p-1.5 text-ink-muted hover:text-ink hover:bg-surface-muted rounded-md transition-colors shrink-0 disabled:opacity-50"
+            >
+              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            disabled={authBusy}
+            onClick={() => void signInWithGoogle()}
+            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-accent bg-accent-soft hover:bg-blue-100 rounded-md transition-colors whitespace-nowrap disabled:opacity-50"
+          >
+            <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+            {authBusy ? 'Signing in...' : 'Sign in with Google'}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -440,6 +480,21 @@ function TrackerWorkspace() {
               className="px-4 py-3 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-md"
             >
               {storageError}
+            </div>
+          )}
+
+          {isCloudMode && !cloudLoading && postings.length === 0 && localPostingsCount > 0 && (
+            <div className="px-4 py-3 bg-surface border border-line rounded-md flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-ink-secondary">
+                You have <strong className="font-semibold text-ink">{localPostingsCount}</strong> postings saved locally in this browser.
+              </p>
+              <button
+                type="button"
+                onClick={syncLocalToCloud}
+                className="px-3 py-1.5 text-xs font-medium text-accent bg-accent-soft hover:bg-blue-100 rounded-md transition-colors whitespace-nowrap"
+              >
+                Import to cloud account
+              </button>
             </div>
           )}
 
@@ -586,7 +641,18 @@ function TrackerWorkspace() {
                 </div>
               </div>
 
-              {viewMode === 'table' ? (
+              {cloudLoading ? (
+                <div className="bg-surface border border-line rounded-lg divide-y divide-line overflow-hidden">
+                  {[0, 1, 2, 3, 4].map((row) => (
+                    <div key={row} className="px-5 py-4 flex items-center gap-4 animate-pulse">
+                      <div className="h-4 w-44 bg-surface-muted rounded" />
+                      <div className="h-4 w-32 bg-surface-muted rounded" />
+                      <div className="h-4 w-20 bg-surface-muted rounded ml-auto" />
+                      <div className="h-7 w-24 bg-surface-muted rounded" />
+                    </div>
+                  ))}
+                </div>
+              ) : viewMode === 'table' ? (
                 <PostingsTable
                   postings={filteredPostings}
                   totalCount={postings.length}
@@ -598,6 +664,7 @@ function TrackerWorkspace() {
                   onStatusChange={updateStatus}
                   onResetFilters={resetFilters}
                   onOpenNewPosting={handleOpenNewModal}
+                  onLoadSampleData={loadSampleData}
                 />
               ) : (
                 <PostingsBoard
@@ -631,6 +698,7 @@ function TrackerWorkspace() {
             <ProfileView
               profile={profile}
               postingsCount={postings.length}
+              isCloudMode={isCloudMode}
               onSaveProfile={updateProfile}
               onExportCsv={handleExportCsv}
               onExportJson={handleExportJson}
